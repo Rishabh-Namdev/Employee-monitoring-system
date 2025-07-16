@@ -30,6 +30,9 @@ pip install -r requirements.txt
 
 # Run setup script to create directories and download models
 python setup.py
+
+# Add your video file to the data/ directory
+# Copy your .mp4 file to data/your_video.mp4
 ```
 
 ### 2. Run the Complete System
@@ -105,8 +108,8 @@ employee-monitoring-system/
 ├── models/             # YOLO model files (downloaded automatically)
 │   ├── yolov8n.pt      # Standard detection model
 │   └── yolov8n-pose.pt # Pose estimation model
-├── data/               # Input videos
-│   └── sample.mp4      # Sample video file
+├── data/               # Input videos (add your own video files here)
+│   └── (add your .mp4 files here) # Place video files for processing
 ├── output/             # Generated files (created at runtime)
 │   ├── activity_logs/  # Activity and utilization CSV/JSON files
 │   ├── detection_logs/ # Person detection logs
