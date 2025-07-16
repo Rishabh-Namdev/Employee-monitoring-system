@@ -370,14 +370,6 @@ CONFIDENCE_THRESHOLD = 0.6  # Higher threshold = fewer detections
 - Respect for employee privacy and rights
 - Compliance with local privacy regulations
 
-## 📄 License and Legal
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-### Third-party Licenses
-- YOLOv8: GPL-3.0 License (Ultralytics)
-- OpenCV: Apache 2.0 License
-- Streamlit: Apache 2.0 License
 
 ## 🏭 Production Deployment
 
@@ -389,13 +381,5 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - **Clean User Interface**: Professional dashboard and minimal console output
 - **Configuration Management**: Easy deployment customization
 
-### Deployment Checklist
-- [ ] Install all dependencies
-- [ ] Configure video sources
-- [ ] Set up machine zones
-- [ ] Test with sample data
-- [ ] Configure output directories
-- [ ] Set appropriate permissions
-- [ ] Schedule regular maintenance
 
 **Ready to deploy for real-world employee monitoring applications in industrial, office, and security environments.** 🚀 
