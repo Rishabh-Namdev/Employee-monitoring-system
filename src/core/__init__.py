@@ -1,0 +1,1 @@
+# Core detection and pose estimation modules 
