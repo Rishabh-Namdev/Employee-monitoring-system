@@ -1,71 +1,56 @@
 #!/usr/bin/env python3
 """
-Setup script for AI-Powered Employee Monitoring System
-Creates necessary directories and downloads models if needed.
+One-time setup for the Employee Monitoring System:
+creates the output folders and downloads the YOLOv8 models into models/.
+
+Usage:
+    pip install -r requirements.txt
+    python setup.py
 """
 
 import os
-import sys
 from pathlib import Path
 
-def create_directories():
-    """Create necessary output directories."""
-    directories = [
-        "output",
-        "output/activity_logs",
-        "output/detection_logs", 
-        "output/videos",
-        "models"
-    ]
-    
-    for directory in directories:
-        Path(directory).mkdir(parents=True, exist_ok=True)
-        print(f"✓ Created directory: {directory}")
+PROJECT_ROOT = Path(__file__).resolve().parent
+DIRECTORIES = ["data", "models", "activity_logs", "output/detection_logs"]
+MODELS = ["yolov8n.pt", "yolov8n-pose.pt"]
 
-def download_models():
-    """Download YOLOv8 models if they don't exist."""
+
+def create_directories():
+    for directory in DIRECTORIES:
+        (PROJECT_ROOT / directory).mkdir(parents=True, exist_ok=True)
+        print(f"✓ {directory}/")
+
+
+def download_models() -> bool:
     try:
         from ultralytics import YOLO
-        
-        models = [
-            "yolov8n.pt",
-            "yolov8n-pose.pt"
-        ]
-        
-        for model in models:
-            model_path = Path("models") / model
-            if not model_path.exists():
-                print(f"📥 Downloading {model}...")
-                # The model will be downloaded automatically when first used
-                YOLO(model_path)
-                print(f"✓ Downloaded: {model}")
-            else:
-                print(f"✓ Model exists: {model}")
-                
     except ImportError:
-        print("⚠️  Ultralytics not installed. Install requirements first: pip install -r requirements.txt")
+        print("⚠️  Ultralytics is not installed. Run: pip install -r requirements.txt")
         return False
-    
+
+    os.chdir(PROJECT_ROOT / "models")  # ultralytics downloads into the working directory
+    for model in MODELS:
+        if Path(model).exists():
+            print(f"✓ {model} already present")
+        else:
+            print(f"📥 Downloading {model}...")
+            YOLO(model)
+            print(f"✓ {model}")
     return True
 
+
 def main():
-    """Main setup function."""
-    print("🏭 AI-Powered Employee Monitoring System Setup")
-    print("=" * 50)
-    
-    # Create directories
-    print("\n📁 Creating directories...")
+    print("🏭 Employee Monitoring System: setup")
+    print("\n📁 Creating folders...")
     create_directories()
-    
-    # Download models
-    print("\n🤖 Setting up models...")
+    print("\n🤖 Downloading models...")
     download_models()
-    
-    print("\n✅ Setup complete!")
-    print("\nNext steps:")
-    print("1. Place your video file in the data/ directory")
-    print("2. Configure settings in config/config.py")
-    print("3. Run: python scripts/run_complete_system.py")
+    print("\n✅ Setup complete. Next steps:")
+    print("  1. Put a video at data/sample.mp4 (or use --video / a webcam)")
+    print("  2. Draw machine zones: python src/utils/zone_mapper.py data/sample.mp4 config/machine_zones.json")
+    print("  3. Run: python scripts/run_complete_system.py")
+
 
 if __name__ == "__main__":
-    main() 
+    main()

@@ -1,102 +1,93 @@
 """
-Complete Activity Monitoring System Demo - Clean Version
+Run the video analysis only (no dashboard).
+
+Detects people (YOLOv8), estimates their pose (YOLOv8-Pose), classifies each person as
+Working / Idle / Sitting, tracks machine-zone entries and exits, and writes logs plus an
+annotated video. Press 'q' in the video window to stop early.
+
+Usage (from anywhere):
+    python scripts/run_activity_monitoring.py                     # uses VIDEO_SOURCE from config/config.py
+    python scripts/run_activity_monitoring.py --video data/my.mp4
+    python scripts/run_activity_monitoring.py --video 0           # webcam
 """
 
-import time
-from datetime import datetime
+import argparse
+import os
+import sys
 
-def check_system_requirements():
-    """Check if all required files are present"""
-    required_files = [
-        'src/core/person_detector.py',
-        'src/utils/zone_manager.py', 
-        'src/core/pose_estimator.py',
-        'src/monitoring/activity_classifier.py',
-        'src/monitoring/activity_logger.py',
-        'config/config.py'
-    ]
-    
-    missing_files = []
-    for file in required_files:
-        try:
-            
-            with open(file, 'r'):
-                pass
-        except FileNotFoundError:
-            missing_files.append(file)
-    
-    if missing_files:
-        print(f"❌ Missing files: {', '.join(missing_files)}")
-        return False
-    
-    return True
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-def check_dependencies():
-    """Check if all dependencies are available"""
-    dependencies = ['cv2', 'ultralytics', 'numpy', 'pandas']
-    
-    missing_deps = []
-    for module in dependencies:
+# Folders the pipeline writes to (relative to the project root)
+OUTPUT_DIRS = ["activity_logs", "output/detection_logs", "models"]
+
+REQUIRED_PACKAGES = ["cv2", "ultralytics", "numpy", "pandas"]
+
+
+def parse_video_source(value: str):
+    """Camera indices are ints, everything else (file path, rtsp:// URL) stays a string."""
+    return int(value) if value.isdigit() else value
+
+
+def check_dependencies() -> bool:
+    missing = []
+    for module in REQUIRED_PACKAGES:
         try:
             __import__(module)
         except ImportError:
-            missing_deps.append(module)
-    
-    if missing_deps:
-        print(f"❌ Missing packages: {', '.join(missing_deps)}")
+            missing.append(module)
+    if missing:
+        print(f"❌ Missing packages: {', '.join(missing)}")
+        print("   Install them with: pip install -r requirements.txt")
         return False
-    
     return True
 
-def run_monitoring_system():
-    """Run the complete monitoring system"""
-    try:
-        import sys
-        import os
-        # Add project root to Python path
-        project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        sys.path.insert(0, project_root)
-        from src.core.person_detector import main
-        
-        print("🎬 Starting monitoring... (Press 'q' to quit)")
-        main()
-        
-    except ImportError as e:
-        print(f"❌ Import error: {e}")
+
+def check_video_source(source) -> bool:
+    if isinstance(source, str) and "://" not in source and not os.path.isfile(source):
+        print(f"❌ Video not found: {source}")
+        print("   Put a video at data/sample.mp4, set VIDEO_SOURCE in config/config.py,")
+        print("   or pass one with --video path/to/video.mp4 (use --video 0 for a webcam).")
         return False
-    except Exception as e:
-        print(f"❌ Error: {e}")
-        return False
-    
     return True
 
-def main():
-    """Main function to run activity monitoring demo"""
-    print("🏭 EMPLOYEE MONITORING SYSTEM")
-    print("🎯 Starting activity monitoring...")
-    
-    # Check system requirements
-    if not check_system_requirements():
-        return
-    
+
+def run(video=None) -> int:
+    """Runs the monitoring pipeline. Returns a process exit code."""
+    # All paths in config/config.py are relative to the project root
+    os.chdir(PROJECT_ROOT)
+    sys.path.insert(0, PROJECT_ROOT)
+    for folder in OUTPUT_DIRS:
+        os.makedirs(folder, exist_ok=True)
+
     if not check_dependencies():
-        return
-    
-    print("✅ System ready")
-    
-    # Ask user if they want to proceed
+        return 1
+
+    from config import config
+    if video is not None:
+        config.VIDEO_SOURCE = parse_video_source(str(video))
+    if not check_video_source(config.VIDEO_SOURCE):
+        return 1
+
+    from src.core.person_detector import main as run_detector
+
+    print("🎬 Starting monitoring... (press 'q' in the video window to stop)")
     try:
-        input("\nPress Enter to start monitoring...")
+        run_detector()
     except KeyboardInterrupt:
-        print("👋 Cancelled")
-        return
-    
-    success = run_monitoring_system()
-    
-    if success:
-        print("\n✅ Monitoring completed!")
-    else:
-        print("\n❌ Monitoring failed!")
+        print("\n🛑 Stopped by user")
+    print("\n✅ Monitoring finished")
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Run employee activity monitoring on a video")
+    parser.add_argument("--video", default=None,
+                        help="video file, camera index (0, 1, ...) or rtsp:// URL "
+                             "(default: VIDEO_SOURCE in config/config.py)")
+    args = parser.parse_args()
+    print("🏭 EMPLOYEE MONITORING SYSTEM: video analysis")
+    return run(args.video)
+
 
 if __name__ == "__main__":
-    main() 
+    sys.exit(main())
