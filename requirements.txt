@@ -1,13 +1,6 @@
-ultralytics>=8.0.196
+ultralytics>=8.0.196    # YOLOv8 detection + pose (installs torch)
 opencv-python>=4.8.0
 numpy>=1.21.0
 pandas>=1.5.0
-Pillow>=9.0.0
-torch>=1.13.0
-torchvision>=0.14.0
-matplotlib>=3.5.0
-seaborn>=0.11.0
-scikit-learn>=1.0.0
-streamlit>=1.28.0
-plotly>=5.15.0
-kaleido>=0.2.1 
+streamlit>=1.28.0       # dashboard
+plotly>=5.15.0          # dashboard charts

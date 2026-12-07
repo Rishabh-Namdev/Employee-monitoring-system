@@ -1,94 +1,74 @@
 """
-Complete Employee Monitoring System Runner - Clean Version
+Run the complete system: video analysis first, then the Streamlit analytics dashboard.
+
+Usage (from anywhere):
+    python scripts/run_complete_system.py                       # uses VIDEO_SOURCE from config/config.py
+    python scripts/run_complete_system.py --video data/my.mp4
+    python scripts/run_complete_system.py --dashboard-only      # just open the dashboard on existing logs
 """
 
+import argparse
+import os
 import subprocess
 import sys
-import time
-import os
 from pathlib import Path
-from datetime import datetime
 
-# Define project root
-project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DASHBOARD = os.path.join(PROJECT_ROOT, "src", "ui", "dashboard.py")
+ACTIVITY_LOGS_DIR = Path(PROJECT_ROOT) / "activity_logs"
 
-def main():
-    
-    """Main function to run the complete system"""
-    print("🏭 COMPLETE EMPLOYEE MONITORING SYSTEM")
-    print("🎯 Starting video analysis and dashboard...")
-    
-    # Check system ready
-    required_files = [
-        "src/core/person_detector.py", "src/monitoring/activity_logger.py", 
-        "src/ui/dashboard.py", "config/config.py", "config/machine_zones.json", "data/sample.mp4"
-    ]
-    
-    missing = [f for f in required_files if not Path(f).exists()]
-    if missing:
-        print(f"❌ Missing: {', '.join(missing)}")
-        return 1
-    
+
+def print_summary() -> None:
+    """Prints a one-line summary of the latest activity log, if there is one."""
+    csv_files = list(ACTIVITY_LOGS_DIR.glob("activity_logs_*.csv"))
+    if not csv_files:
+        print("📄 No activity log found (were any machine zones visited?)")
+        return
     try:
-        import cv2, ultralytics, streamlit, plotly, pandas
-        print("✅ System ready")
-    except ImportError as e:
-        print(f"❌ Missing package: {e}")
-        return 1
-    
-    # Start
+        import pandas as pd
+        df = pd.read_csv(max(csv_files, key=lambda p: p.stat().st_mtime))
+        operators = df["Person_ID"].nunique() if "Person_ID" in df.columns else "?"
+        print(f"📊 Zone sessions: {len(df)} | Operators: {operators}")
+    except Exception as e:  # summary is informational only
+        print(f"📄 Logs written to {ACTIVITY_LOGS_DIR} ({e})")
+
+
+def launch_dashboard() -> None:
     try:
-        input("\nPress Enter to start...")
-    except KeyboardInterrupt:
-        print("👋 Cancelled")
-        return 0
-    
-    # Run analysis
-    print("\n🎬 Running video analysis...")
+        import streamlit  # noqa: F401
+    except ImportError:
+        print("❌ Streamlit is not installed: pip install -r requirements.txt")
+        return
+    print("\n🚀 Launching dashboard at http://localhost:8501 (Ctrl+C to stop)")
     try:
-        result = subprocess.run([
-            sys.executable, os.path.join(os.path.dirname(__file__), "run_activity_monitoring.py")
-        ], capture_output=False, text=True)
-        
-        if result.returncode != 0:
-            print("❌ Analysis failed")
-            return 1
-        print("✅ Analysis completed")
-    except Exception as e:
-        print(f"❌ Error: {e}")
-        return 1
-    
-    # Check data
-    activity_logs_dir = Path("output/activity_logs")
-    if activity_logs_dir.exists():
-        csv_files = list(activity_logs_dir.glob("activity_logs_*.csv"))
-        if csv_files:
-            try:
-                import pandas as pd
-                df = pd.read_csv(max(csv_files, key=lambda x: x.stat().st_mtime))
-                print(f"📊 Sessions: {len(df)} | Operators: {df['Person_ID'].nunique()}")
-            except:
-                print("📄 Data generated")
-    
-    # Launch dashboard
-    print("\n🚀 Launching dashboard at http://localhost:8501")
-    try:
-        subprocess.run([
-            sys.executable, "-m", "streamlit", "run", 
-            os.path.join(project_root, "src", "ui", "dashboard.py")
-        ])
+        subprocess.run([sys.executable, "-m", "streamlit", "run", DASHBOARD], cwd=PROJECT_ROOT)
     except KeyboardInterrupt:
         print("🛑 Dashboard stopped")
-    
-    print("✅ Complete!")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Run video analysis and then the analytics dashboard")
+    parser.add_argument("--video", default=None,
+                        help="video file, camera index or rtsp:// URL (default: VIDEO_SOURCE in config/config.py)")
+    parser.add_argument("--dashboard-only", action="store_true", help="skip the analysis, only open the dashboard")
+    args = parser.parse_args()
+
+    print("🏭 COMPLETE EMPLOYEE MONITORING SYSTEM")
+    if not args.dashboard_only:
+        print("\n🎬 Step 1/2: video analysis")
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import run_activity_monitoring
+        code = run_activity_monitoring.run(args.video)
+        if code != 0:
+            print("❌ Analysis failed")
+            return code
+        print_summary()
+
+    print("\n📊 Step 2/2: dashboard")
+    launch_dashboard()
+    print("✅ Done")
     return 0
 
+
 if __name__ == "__main__":
-    try:
-        sys.exit(main())
-    except KeyboardInterrupt:
-        print("\n👋 Goodbye!")
-        sys.exit(0)
-    except Exception as e:
-        print(f"❌ Error: {e}")
-        sys.exit(1) 
+    sys.exit(main())
